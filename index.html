@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Capibara Chess Adventure</title>
+
+<style>
+body {
+    margin: 0;
+    overflow: hidden;
+    font-family: Arial;
+    text-align: center;
+    background: black;
+}
+
+canvas {
+    display: block;
+    margin: auto;
+}
+
+.pantalla {
+    position: absolute;
+    top: 40%;
+    width: 100%;
+    font-size: 28px;
+    color: white;
+    display: none;
+}
+
+button {
+    margin-top: 15px;
+    padding: 10px 20px;
+    font-size: 16px;
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<h2 style="color:white;">♟️ Capibara Chess Adventure ♟️</h2>
+<p style="color:white;">W A S D para moverte | ESPACIO para saltar</p>
+
+<canvas id="game" width="700" height="400"></canvas>
+
+<div id="ganaste" class="pantalla">
+🏆 Pudiste pasarlo, no fuiste tan boludo!<br>
+Te quiero mucho Ancoo 💛
+</div>
+
+<div id="perdiste" class="pantalla">
+💀 JAJA perdiste... intentá de nuevo 😈<br>
+<button onclick="reiniciar()">Reintentar</button>
+</div>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+let keys = {};
+let gameOver = false;
+
+// jugador
+let player = {
+    x: 50,
+    y: 300,
+    w: 25,
+    h: 25,
+    vy: 0,
+    jumping: false
+};
+
+const gravity = 0.6;
+
+let obstacles = [
+    {x: 250, y: 300, size: 25, emoji: "♜", speed: 2},
+    {x: 400, y: 250, size: 25, emoji: "♞", speed: 3},
+    {x: 550, y: 300, size: 25, emoji: "♝", speed: 2.5}
+];
+
+let goalX = 650;
+
+// controles
+document.addEventListener("keydown", e => keys[e.key.toLowerCase()] = true);
+document.addEventListener("keyup", e => keys[e.key.toLowerCase()] = false);
+
+function perder() {
+    gameOver = true;
+    document.getElementById("perdiste").style.display = "block";
+}
+
+function ganar() {
+    gameOver = true;
+    document.getElementById("ganaste").style.display = "block";
+}
+
+function reiniciar() {
+    player.x = 50;
+    player.y = 300;
+    player.vy = 0;
+    gameOver = false;
+
+    document.getElementById("perdiste").style.display = "none";
+}
+
+// update
+function update() {
+    if (gameOver) return;
+
+    if (keys["d"]) player.x += 4;
+    if (keys["a"]) player.x -= 4;
+    if (keys["w"]) player.y -= 4;
+    if (keys["s"]) player.y += 4;
+
+    if (keys[" "] && !player.jumping) {
+        player.vy = -10;
+        player.jumping = true;
+    }
+
+    player.vy += gravity;
+    player.y += player.vy;
+
+    if (player.y > 300) {
+        player.y = 300;
+        player.jumping = false;
+    }
+
+    // mover piezas
+    for (let o of obstacles) {
+        o.y += Math.sin(Date.now() * 0.002) * o.speed;
+    }
+
+    // colisiones
+    for (let o of obstacles) {
+        if (
+            player.x < o.x + o.size &&
+            player.x + player.w > o.x &&
+            player.y < o.y + o.size &&
+            player.y + player.h > o.y
+        ) {
+            perder();
+        }
+    }
+
+    // caer fuera del mapa
+    if (player.y > canvas.height) {
+        perder();
+    }
+
+    if (player.x > goalX) {
+        ganar();
+    }
+}
+
+// dibujar
+function draw() {
+    // fondo atardecer
+    let gradient = ctx.createLinearGradient(0,0,0,400);
+    gradient.addColorStop(0, "#ff9966");
+    gradient.addColorStop(1, "#663399");
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0,0,canvas.width,canvas.height);
+
+    // tablero
+    for (let x = 0; x < canvas.width; x += 40) {
+        for (let y = 320; y < canvas.height; y += 40) {
+            ctx.fillStyle = ((x+y)/40 % 2 === 0) ? "#eee" : "#444";
+            ctx.fillRect(x, y, 40, 40);
+        }
+    }
+
+    // capibara
+    ctx.font = "20px Arial";
+    ctx.fillText("🦫", player.x, player.y + 20);
+
+    // piezas
+    ctx.font = "22px Arial";
+    for (let o of obstacles) {
+        ctx.fillText(o.emoji, o.x, o.y + 20);
+    }
+
+    // meta
+    ctx.fillStyle = "yellow";
+    ctx.fillRect(goalX, 0, 5, canvas.height);
+}
+
+function gameLoop() {
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+gameLoop();
+</script>
+
+</body>
+</html>
